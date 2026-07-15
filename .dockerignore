@@ -1,0 +1,10 @@
+__pycache__
+*.pyc
+*.pyo
+.git
+.qoder
+output/
+*.egg-info
+.env
+.vscode
+.idea

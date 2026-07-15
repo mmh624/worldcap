@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Streamlit secrets (NEVER push API keys)
+.streamlit/secrets.toml
+
+# Environment
+.env
+.env.*
+
+# Output & logs
+output/
+*.log
+
+# Qoder
+.qoder/
+
+# Git
+.git/
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.qoder/
+output/
+*.egg-info
+.env
+.vscode/
+.idea/
+.streamlit/secrets.toml
