@@ -6,6 +6,198 @@
 
 基于四层可解释预测架构的2026年FIFA世界杯冠军预测Agent。系统对48支参赛球队进行五维评分、泊松分布比分预测、三阶段淘汰赛模拟（90分钟/加时赛/点球大战），通过10,000次蒙特卡洛模拟聚合夺冠概率，并由通义千问Qwen-Max生成专业分析报告。
 
+**预测冠军：🇦🇷 阿根廷**（确定性决赛对阵：🇫🇷 法国 vs 🇦🇷 阿根廷，夺冠概率 12.3%）
+
+**在线体验：** http://39.96.196.246:8501
+
+## 🌟 核心亮点
+
+- **四层白盒架构**：五维评分 → 泊松预测 → 淘汰赛推演 → 蒙特卡洛聚合，每层可解释
+- **7大功能页面**：首页总览、球队实力榜、小组赛预测、淘汰赛对阵树、冠军预测、单场分析、情景模拟器
+- **AI对话式分析**：通义千问Qwen-Max实时回答用户自定义问题
+- **情景模拟器**："如果...会怎样"假设分析，拖动滑块实时观察预测变化
+- **深色世界杯主题**：金色(#FFD700)主色调，交互式图表，CSS动画特效
+- **全链路阿里生态**：Qoder开发 + Qwen-Max推理 + 阿里云ECS部署
+
+## 🏗️ 系统架构
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Streamlit 前端 (8501)                     │
+│  首页 │ 实力榜 │ 小组赛 │ 淘汰赛 │ 冠军 │ 单场 │ 情景模拟    │
+├─────────────────────────────────────────────────────────────┤
+│                    四层预测引擎                               │
+│  Layer 0: 五维评分 (team_rating.py)                          │
+│  Layer 1: 泊松单场 (group_stage.py)                          │
+│  Layer 2: 淘汰赛推演 (knockout.py)                           │
+│  Layer 3: 蒙特卡洛 (champion.py)                             │
+├─────────────────────────────────────────────────────────────┤
+│  数据层: teams_2026.json + fifa_rankings.json                │
+│  AI层:   通义千问 Qwen-Max (dashscope SDK)                   │
+│  配置层: config/settings.py (全局单源参数)                    │
+│  部署层: 阿里云 ECS + systemd 服务                           │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## 📊 预测模型
+
+| 层级 | 模块 | 方法 | 说明 |
+|------|------|------|------|
+| Layer 0 | 五维评分 | 加权归一化 | 历史底蕴20% + FIFA排名30% + 攻防效率20% + 球员班底15% + 近期状态15% |
+| Layer 1 | 泊松预测 | 独立泊松分布 | λ=1.32×攻击力×(1/防守力)×东道主加成，计算胜平负概率和最优比分 |
+| Layer 2 | 赛程推演 | 三阶段制胜 | 90分钟→加时赛(λ×0.33)→点球大战(55%基础胜率+实力微调) |
+| Layer 3 | 蒙特卡洛 | N=10,000次 | 全赛程独立模拟，Wilson 95%置信区间，种子42可复现 |
+
+## 🚀 快速启动
+
+### 环境要求
+- Python 3.10+
+
+### 安装与运行
+
+```bash
+# 1. 安装依赖
+pip install -r requirements.txt
+
+# 2. 快速验证
+python verify_quick.py
+
+# 3. 启动Streamlit前端
+streamlit run streamlit_app.py
+
+# 4. (可选) 启动FastAPI后端
+python -m backend.main
+```
+
+## ☁️ 阿里云部署
+
+本项目部署在阿里云ECS，通过 systemd 服务管理，支持开机自启和崩溃自动恢复。
+
+```bash
+# 1. SSH登录服务器
+ssh root@ECS公网IP
+
+# 2. 克隆代码
+cd /opt && git clone https://gitee.com/mei-minghao/worldcup.git worldcap
+
+# 3. 安装依赖
+cd /opt/worldcap
+python3 -m venv venv
+source venv/bin/activate
+pip install -i https://mirrors.aliyun.com/pypi/simple/ -r requirements.txt
+
+# 4. 创建systemd服务
+cat > /etc/systemd/system/worldcup.service << 'EOF'
+[Unit]
+Description=WorldCup2026 Streamlit App
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/worldcap
+ExecStart=/opt/worldcap/venv/bin/streamlit run streamlit_app.py --server.port=8501 --server.address=0.0.0.0
+Environment=DASHSCOPE_API_KEY=你的API密钥
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# 5. 启动服务
+systemctl daemon-reload && systemctl enable worldcup && systemctl start worldcup
+```
+
+部署完成后访问：`http://ECS公网IP:8501`
+
+> 需在阿里云安全组中开放TCP 8501端口
+
+## 📁 项目结构
+
+```
+worldcup2026/
+├── app/                    # Streamlit前端页面
+│   ├── home.py            # 首页总览
+│   ├── analysis.py        # 球队实力分析
+│   ├── groups.py          # 小组赛预测
+│   ├── bracket.py         # 淘汰赛对阵树
+│   ├── champion_page.py   # 冠军预测+AI对话
+│   ├── match_detail.py    # 单场预测分析
+│   └── scenario.py        # 情景模拟器（创新功能）
+├── backend/               # FastAPI后端
+│   ├── main.py            # API服务
+│   └── services/
+│       └── qwen_service.py # 通义千问Qwen推理引擎
+├── models/                # 四层预测模型
+│   ├── team_rating.py     # Layer 0: 五维评分
+│   ├── group_stage.py     # Layer 1: 泊松+小组赛
+│   ├── knockout.py        # Layer 2: 淘汰赛推演
+│   └── champion.py        # Layer 3: 蒙特卡洛
+├── config/
+│   └── settings.py        # 全局配置
+├── data/
+│   ├── teams_2026.json    # 48支球队数据
+│   └── fifa_rankings_*.json # FIFA排名快照
+├── utils/
+│   └── data_loader.py     # 数据加载与验证
+├── scripts/
+│   └── update_fifa_rankings.py # FIFA排名更新脚本
+├── Dockerfile             # Docker容器配置
+├── docker-compose.yml     # 服务编排
+├── streamlit_app.py       # Streamlit应用入口
+├── tests/
+│   └── test_models.py     # 模型单元测试
+├── verify.py              # 完整验证脚本
+├── verify_quick.py        # 快速验证脚本
+└── requirements.txt       # Python依赖
+```
+
+## 🔧 技术栈
+
+| 组件 | 技术 | 说明 |
+|------|------|------|
+| 开发工具 | **Qoder** | AI编程助手，全链路代码生成与调试 |
+| AI推理 | **通义千问 Qwen-Max** | 对话分析、推理报告、问答交互 |
+| 前端框架 | Streamlit | 可视化交互界面 |
+| 后端服务 | FastAPI + Uvicorn | REST API服务 |
+| 数据处理 | Pandas + NumPy | 数据处理与计算 |
+| 可视化 | Plotly + Matplotlib | 交互式图表 |
+| 统计计算 | Scipy | 泊松分布、蒙特卡洛 |
+| 云服务 | **阿里云 ECS** | systemd服务部署 |
+| AI SDK | dashscope | 通义千问官方SDK |
+
+## 📊 数据来源
+
+- **参赛队与分组**：[FIFA World Cup 2026 官方球队页](https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/teams/)
+- **FIFA排名**：[FIFA/Coca-Cola 男足世界排名](https://inside.fifa.com/fifa-world-ranking/men)
+- **排名刷新脚本**：`python scripts/update_fifa_rankings.py`
+
+## 🔍 API 接口
+
+```
+GET /api/teams              # 48支球队信息
+GET /api/groups             # 12组小组赛积分榜
+GET /api/knockout           # 淘汰赛各轮对阵结果
+GET /api/champion           # 冠军预测 + 推理路径
+GET /api/probs?top=20       # 夺冠概率排行榜
+GET /api/match?team_a=ARG&team_b=FRA  # 单场预测
+GET /api/reasoning/ARG      # 冠军推理报告
+```
+
+## 📝 许可
+
+本项目为 Qoder码力星期四·世界杯挑战赛 参赛作品。
+
+---
+
+*本项目全链路使用阿里生态开发：Qoder（AI编程工具）+ 通义千问 Qwen-Max（推理引擎）+ 阿里云（云部署平台）*
+# ⚽ 2026世界杯冠军预测 Agent
+
+> **全链路阿里生态** | Qoder AI开发 · 通义千问 Qwen-Max 推理 · 阿里云部署
+
+## 🏆 项目简介
+
+基于四层可解释预测架构的2026年FIFA世界杯冠军预测Agent。系统对48支参赛球队进行五维评分、泊松分布比分预测、三阶段淘汰赛模拟（90分钟/加时赛/点球大战），通过10,000次蒙特卡洛模拟聚合夺冠概率，并由通义千问Qwen-Max生成专业分析报告。
+
 **预测冠军：🇦🇷 阿根廷**
 
 ## 🌟 核心亮点

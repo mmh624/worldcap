@@ -129,16 +129,7 @@ with st.sidebar:
         "Qoder &middot; Qwen-Max &middot; \u963f\u91cc\u4e91</p>",
         unsafe_allow_html=True,
     )
-    # API Key状态显示（已通过环境变量自动配置，访客无需输入）
-    from config.settings import QWEN_API_KEY as _check_key
-    if _check_key:
-        st.markdown(
-            "<p style='color:#4CAF50; font-size:11px; text-align:center'>"
-            "\u2705 AI\u5df2\u5c31\u7eea (Qwen-Max)</p>",
-            unsafe_allow_html=True,
-        )
-    else:
-        st.info("AI\u672a\u914d\u7f6e\uff0c\u5c06\u4f7f\u7528\u89c4\u5219\u6a21\u677f")
+
 
 data = load_all_predictions()
 
